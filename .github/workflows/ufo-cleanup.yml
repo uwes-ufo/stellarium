@@ -1,0 +1,18 @@
+name: ufo-cleanup
+
+on:
+  workflow_dispatch: 
+  schedule:
+    - cron: '4 4 4 * *'
+
+permissions:
+  actions: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: Mattraks/delete-workflow-runs@v2
+        with:
+          token: ${{ github.token }}
+          repository: ${{ github.repository }}
