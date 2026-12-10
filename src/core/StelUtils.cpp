@@ -197,7 +197,7 @@ void radToHms(double angle, unsigned int& h, unsigned int& m, double& s)
 /*************************************************************************
  Convert an angle in radian to dms
 *************************************************************************/
-void radToDms(double angle, bool& sign, unsigned int& d, unsigned int& m, double& s)
+void radToDms(double angle, bool& sign, unsigned int& d, unsigned int& m, double& s, int precision)
 {
 	angle = std::fmod(angle,2.0*M_PI);
 	sign=true;
@@ -207,6 +207,18 @@ void radToDms(double angle, bool& sign, unsigned int& d, unsigned int& m, double
 		sign = false;
 	}
 	angle *= M_180_PI;
+
+	if (precision >= 0)
+	{
+		// Round once at the requested precision and then split, so a carry always reaches
+		// the minutes and degrees.
+		const qint64 scale = static_cast<qint64>(std::pow(10., precision));
+		const qint64 units = std::llround(angle * 3600. * static_cast<double>(scale));
+		d = static_cast<unsigned int>(units / (3600 * scale));
+		m = static_cast<unsigned int>((units / (60 * scale)) % 60);
+		s = static_cast<double>(units % (60 * scale)) / static_cast<double>(scale);
+		return;
+	}
 
 	d = static_cast<unsigned int>(angle);
 	m = static_cast<unsigned int>((angle - d)*60);
@@ -416,7 +428,8 @@ QString radToDmsPStr(const double angle, const int precision, const bool useD)
 	bool sign;
 	unsigned int d,m;
 	double s;
-	StelUtils::radToDms(angle, sign, d, m, s);
+	// Round at the shown precision, so that e.g. 59.7 seconds at precision 0 carries over instead of showing 60
+	StelUtils::radToDms(angle, sign, d, m, s, qMax(precision, 0));
 	QString str;
 	QTextStream os(&str);
 	os << (sign?'+':'-') << d << degsign;
@@ -1549,35 +1562,21 @@ QString getHoursMinutesFromJulianDay(const double julianDay)
 
 QString hoursToHmsStr(const double hours, const bool minutesOnly, const bool colonFormat)
 {
-	int h = static_cast<int>(hours);
-	double minutes = (qAbs(hours)-qAbs(double(h)))*60.;
+	// Round once at the shown precision and then split, so a carry always reaches the
+	// minutes and hours, and keep the sign of values between -1h and 0.
 	if (minutesOnly)
 	{
-		int m = qRound(minutes);
-		if (m==60)
-		{
-			h += 1;
-			m = 0;
-		}
-		QString format=colonFormat ? "%1:%2" : "%1h%2m";
-		return QString(format).arg(h).arg(m, 2, 10, QChar('0'));
+		const qint64 minutes = std::llround(qAbs(hours)*60.);
+		const QString sign = (hours<0. && minutes>0) ? "-" : "";
+		QString format=colonFormat ? "%1%2:%3" : "%1%2h%3m";
+		return QString(format).arg(sign).arg(minutes/60).arg(minutes%60, 2, 10, QChar('0'));
 	}
 	else
 	{
-		int m = static_cast<int>(minutes);
-		float s = static_cast<float>((((qAbs(hours)-qAbs(double(h)))*60.)-m)*60.);
-		if (s>59.9f)
-		{
-			m += 1;
-			s = 0.f;
-		}
-		if (m==60)
-		{
-			h += 1;
-			m = 0;
-		}
-		QString format=colonFormat ? "%1:%2:%3" : "%1h%2m%3s";
-		return QString(format).arg(h).arg(m, 2, 10, QChar('0')).arg(s, 4, 'f', 1, QChar('0'));
+		const qint64 tenths = std::llround(qAbs(hours)*36000.);
+		const QString sign = (hours<0. && tenths>0) ? "-" : "";
+		QString format=colonFormat ? "%1%2:%3:%4" : "%1%2h%3m%4s";
+		return QString(format).arg(sign).arg(tenths/36000).arg(tenths/600%60, 2, 10, QChar('0')).arg(static_cast<double>(tenths%600)/10., 4, 'f', 1, QChar('0'));
 	}
 }
 
@@ -3448,6 +3447,53 @@ double visibleSolidAngleOfSun(const double sunAngularRadius, const double moonAn
 double sunVisibilityDueToMoon(const double sunAngularRadius, const double moonAngularRadius, const double angleBetweenSunAndMoon)
 {
 	return visibleSolidAngleOfSun(sunAngularRadius, moonAngularRadius, angleBetweenSunAndMoon)/(M_PI*sqr(sunAngularRadius));
+}
+
+QList<double> findSameSkyPosition(const std::function<Vec3d(double)>& directionAt, const Vec3d& target,
+				  const double startJD, const double endJD, const double tolerance)
+{
+	QList<double> result;
+	if (endJD <= startJD)
+		return result;
+
+	auto wrapAngle = [](double a) { return std::remainder(a, 2.*M_PI); }; // to [-pi, pi]
+	// Angle between the hour circles of the object and of the target
+	const double targetPhase = std::atan2(target[1], target[0]);
+	auto phaseOffset = [&](const Vec3d& v) { return wrapAngle(std::atan2(v[1], v[0]) - targetPhase); };
+
+	// Rate of change of that angle (about -2pi per day on Earth; positive for planets with retrograde rotation)
+	// and the resulting length of the object's diurnal cycle
+	const double step = 0.01; // days
+	const double rate = wrapAngle(phaseOffset(directionAt(startJD + step)) - phaseOffset(directionAt(startJD))) / step; // rad/day
+	if (std::fabs(rate) < 1.e-6) // rad/day, i.e. less than one turn in ~17000 years
+		return result; // no diurnal motion
+	const double period = 2.*M_PI / std::fabs(rate);
+
+	// Each pass solves for the crossing nearest to t with Newton's method, then moves on by one cycle.
+	double t = startJD;
+	while (t < endJD + 0.5 * period)
+	{
+		double jd = t;
+		Vec3d v;
+		bool converged = false;
+		for (int i = 0; i < 10 && !converged; i++)
+		{
+			v = directionAt(jd);
+			const double dt = -phaseOffset(v) / rate;
+			jd += dt;
+			converged = std::fabs(dt) < 1.e-6; // days (~0.1 s)
+		}
+		if (!converged)
+		{
+			t += period; // e.g. object near the celestial pole: skip this cycle
+			continue;
+		}
+		const bool newCrossing = result.isEmpty() || jd - result.last() > 0.5 * period;
+		if (newCrossing && startJD <= jd && jd <= endJD && v.angle(target) <= tolerance)
+			result.append(jd);
+		t = jd + period; // the nearest crossing is at most half a cycle before t, so t always moves forward
+	}
+	return result;
 }
 
 } // end of the StelUtils namespace

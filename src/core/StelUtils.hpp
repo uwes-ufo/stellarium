@@ -22,6 +22,7 @@
 
 #include <set>
 #include <cmath>
+#include <functional>
 #include "VecMath.hpp"
 
 #include <QVariantMap>
@@ -188,7 +189,10 @@ namespace StelUtils
 	//! @param d degree component
 	//! @param m minute component
 	//! @param s second component
-	void radToDms(double rad, bool& sign, unsigned int& d, unsigned int& m, double& s);
+	//! @param precision when 0 or more, the angle is rounded to this many decimals of a second
+	//! before it is split, so the seconds never round up to 60 when shown with that precision.
+	//! When negative (the default), seconds above 59.9 are carried into the minutes.
+	void radToDms(double rad, bool& sign, unsigned int& d, unsigned int& m, double& s, int precision = -1);
 
 	//! Convert an angle in radian to decimal degree.
 	//! @param rad input angle in radian
@@ -1227,6 +1231,25 @@ namespace StelUtils
 
 	//! @brief Compute percentage of the Sun visible taking into account eclipsing by the (assumed spherical) Moon
 	double sunVisibilityDueToMoon(double sunAngularRadius, double moonAngularRadius, double angleBetweenSunAndMoon);
+
+	//! @brief Find the moments when an object returns to a given direction in the observer's sky.
+	//!
+	//! The search works in the observer's hour angle/declination frame. This frame is a fixed rotation of the
+	//! horizontal frame, so the same direction there means the same azimuth and altitude.
+	//! The hour angle changes steadily with time, so in each diurnal cycle there is exactly one moment
+	//! when the object's hour angle equals that of the target. This moment is solved for, and kept
+	//! if the object is then within @p tolerance of the target direction.
+	//! @param directionAt function returning the object's direction at a JD as a unit vector in the hour angle/declination
+	//!        frame (see StelObject::getSiderealPosApparent())
+	//! @param target the target direction, as a unit vector in the same frame
+	//! @param startJD start of the search interval (JD)
+	//! @param endJD end of the search interval (JD)
+	//! @param tolerance largest accepted angular distance from the target direction (radians)
+	//! @return the matching JDs, in increasing order
+	//! @note The length of the object's diurnal cycle is measured at @p startJD, so this works for any
+	//!       observer's planet, including those with retrograde rotation.
+	QList<double> findSameSkyPosition(const std::function<Vec3d(double)>& directionAt, const Vec3d& target,
+					  double startJD, double endJD, double tolerance);
 }
 
 #endif // STELUTILS_HPP
