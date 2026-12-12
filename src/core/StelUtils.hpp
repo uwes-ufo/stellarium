@@ -262,7 +262,10 @@ namespace StelUtils
 	//! @param d degree component
 	//! @param m minute component
 	//! @param s second component
-	void decDegToDms(double angle, bool& sign, unsigned int& d, unsigned int& m, double& s);
+	//! @param precision when 0 or more, the angle is rounded to this many decimals of a second
+	//! before it is split, so the seconds match what is shown with that precision.
+	//! When negative (the default), seconds above 59.9 are carried into the minutes.
+	void decDegToDms(double angle, bool& sign, unsigned int& d, unsigned int& m, double& s, int precision = -1);
 
 	//! Convert an angle in decimal degrees to a dms formatted string.
 	//! @param angle input angle in decimal degrees
@@ -1250,6 +1253,16 @@ namespace StelUtils
 	//!       observer's planet, including those with retrograde rotation.
 	QList<double> findSameSkyPosition(const std::function<Vec3d(double)>& directionAt, const Vec3d& target,
 					  double startJD, double endJD, double tolerance);
+
+	//! Scan a function for its local minima, as the first stage of locating them precisely.
+	//! The function is sampled at a constant @p step, and each sample at which it stops decreasing is returned:
+	//! the local minimum then lies within the two steps before that sample.
+	//! @param f the function to scan, e.g. the angular distance between two objects at a JD
+	//! @param startJD start of the scan (JD)
+	//! @param stopJD end of the scan (JD)
+	//! @param step time between samples (days). Minima less than about two steps apart can be missed.
+	//! @return the JDs of the samples that follow each local minimum, in increasing order
+	QList<double> findSamplesAfterLocalMinima(const std::function<double(double)>& f, double startJD, double stopJD, double step);
 }
 
 #endif // STELUTILS_HPP
