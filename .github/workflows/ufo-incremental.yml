@@ -37,8 +37,8 @@ jobs:
         cache: true
         arch: 'win64_msvc2022_64'
         aqtsource: git+https://github.com/miurahr/aqtinstall.git
-        modules: 'qtcharts qtimageformats qtlocation qtmultimedia qtpositioning qtscxml qtsensors qtserialbus qtserialport qtvirtualkeyboard qtwebchannel qtwebengine qtwebsockets qtwebview debug_info qt5compat qtquicktimeline qtshadertools'
-
+        modules: 'qtcharts qtmultimedia qtpositioning qtserialport qtwebchannel qtwebengine'
+        
     - uses: actions/checkout@v6
       with:
         clean: false
