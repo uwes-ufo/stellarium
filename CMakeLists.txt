@@ -925,11 +925,11 @@ IF(WIN32)
      ### Generate icon file name
      #######################################################
 
-     IF(STELLARIUM_RELEASE_BUILD)
+#     IF(STELLARIUM_RELEASE_BUILD)
           SET(PACKAGE_ICON "stellarium")
-     ELSE()
-          SET(PACKAGE_ICON "stellarium-gray")
-     ENDIF()
+#     ELSE()
+#          SET(PACKAGE_ICON "stellarium-gray")
+#     ENDIF()
 
      #######################################################
      ### Generate a VersionInfo file
@@ -1042,7 +1042,8 @@ IF(GENERATE_PACKAGE_TARGET)
           SET(CPACK_PACKAGE_ICON "${CMAKE_CURRENT_SOURCE_DIR}/data/icons/512x512/stellarium.png")
      ELSE()
           SET(CPACK_SOURCE_PACKAGE_FILE_NAME "stellarium-${STELLARIUM_PUBLIC_VERSION}-${GIT_REVISION}")
-          SET(CPACK_PACKAGE_ICON "${CMAKE_CURRENT_SOURCE_DIR}/data/icons/512x512/stellarium-gray.png")
+#          SET(CPACK_PACKAGE_ICON "${CMAKE_CURRENT_SOURCE_DIR}/data/icons/512x512/stellarium-gray.png")
+          SET(CPACK_PACKAGE_ICON "${CMAKE_CURRENT_SOURCE_DIR}/data/icons/512x512/stellarium.png")
      ENDIF()
      SET(CPACK_SOURCE_GENERATOR "TBZ2;TXZ;TGZ;ZIP")
      SET(CPACK_GENERATOR "TBZ2;TXZ;TGZ;ZIP")
