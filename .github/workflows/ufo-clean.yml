@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        qt: ["6.8.3", "6.9.3", "6.10.3"]
+        qt: [6.8.3, 6.9.3, 6.10.3, 6.11.3, 6.12.1]
     runs-on: windows-latest
 
     steps:
@@ -26,6 +26,7 @@ jobs:
         target: 'desktop'
         cache: true
         arch: 'win64_msvc2022_64'
+        aqtsource: git+https://github.com/miurahr/aqtinstall.git
         modules: 'qtcharts qtimageformats qtlocation qtmultimedia qtpositioning qtscxml qtsensors qtserialbus qtserialport qtvirtualkeyboard qtwebchannel qtwebengine qtwebsockets qtwebview debug_info qt5compat qtquicktimeline qtshadertools'
 
     - uses: actions/checkout@v6
