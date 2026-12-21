@@ -30,6 +30,7 @@
 #include "StelSkyCultureMgr.hpp"
 #include "StelSkyCultureSkyPartition.hpp"
 #include "GridLinesMgr.hpp"
+#include "ConstellationMgr.hpp"
 
 StelSkyCultureSkyPartition::StelSkyCultureSkyPartition(const QJsonObject &json):
 	frameType(StelCore::FrameObservercentricEclipticOfDate),
@@ -171,8 +172,9 @@ StelSkyCultureSkyPartition::StelSkyCultureSkyPartition(const QJsonObject &json):
 		offset=obj["offset"].toDouble();
 	}
 
-	// Font size is 14
-	fontSize = StelApp::getInstance().getScreenFontSize()+1;
+	// Font size is linked to Constellation label size
+	static ConstellationMgr *cstMgr=GETSTELMODULE(ConstellationMgr);
+	setFontSize(cstMgr->getFontSize());
 	updateLabels();
 
 	// Recapitulate what we have loaded:
@@ -227,7 +229,6 @@ void StelSkyCultureSkyPartition::draw(StelPainter& sPainter, const Vec3d &obsVel
 		else
 			offsetFromAries=ra*M_180_PI-offset;
 	}
-
 
 	if (linkStars.length()>1)
 	{
