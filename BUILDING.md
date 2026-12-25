@@ -42,7 +42,7 @@ your distribution. Here's a list.
 
 - A C++ compiler able to compile C++17 code ([GCC](https://gcc.gnu.org/) 7 or later, 
   Clang 6 or later, MSVC 2017 (15.7) or later; MSVC2019 required for Qt6)
-- [CMake](https://www.cmake.org/) 3.16.0 or later - buildsystem used by many open source projects
+- [CMake](https://www.cmake.org/) 3.22.0 or later - buildsystem used by many open source projects
 - [Qt Framework](https://www.qt.io/) 5.12.0/6.2.0 or later. We recommend 5.15.2 or 6.5.1
 - [OpenGL](https://www.opengl.org/) - graphics library
 - [Zlib](https://www.zlib.net) - compression library
@@ -436,7 +436,7 @@ example and may not apply to your setup.
 
 {
   "version": 3,
-  "cmakeMinimumRequired": { "major": 3, "minor": 21, "patch": 0 },
+  "cmakeMinimumRequired": { "major": 3, "minor": 22, "patch": 0 },
   "configurePresets": [
     {
       "name": "vs2022-multi-config",
@@ -457,11 +457,6 @@ example and may not apply to your setup.
         "ENABLE_GPS": "ON",
         "ENABLE_TESTING": "ON",
         "ENABLE_NLS": "ON",
-        "SCM_SHOULD_ENABLE_CONVERTER": "TRUE",
-        "GETTEXTPO_LIBRARY": "C:/Dev/Libs/gettextpo/lib/libgettextpo.lib",
-        "GETTEXTPO_INCLUDE_DIR": "C:/Dev/Libs/gettextpo/include",
-        "LIBTIDY_LIBRARY": "C:/Dev/Libs/libtidy/lib/libtidy.lib",
-        "LIBTIDY_INCLUDE_DIR": "C:/Dev/Libs/libtidy/include",
         "EXIV2_LIBRARY": "C:/Dev/Libs/exiv2-0.28.7/lib/exiv2.lib",
         "EXIV2_INCLUDE_DIR": "C:/Dev/Libs/exiv2-0.28.7/include",
         "exiv2_DIR": "C:/Dev/Libs/exiv2-0.28.7/lib/cmake/exiv2",
@@ -552,7 +547,7 @@ Use a slightly different CMakePresets.json file, and adapt it to your developmen
 <CMakePresets.json file example for VS 2026>
 {
   "version": 3,
-  "cmakeMinimumRequired": { "major": 3, "minor": 21, "patch": 0 },
+  "cmakeMinimumRequired": { "major": 3, "minor": 22, "patch": 0 },
   "configurePresets": [
     {
       "name": "vs2026-multi-config",
@@ -573,11 +568,6 @@ Use a slightly different CMakePresets.json file, and adapt it to your developmen
         "ENABLE_GPS": "ON",
         "ENABLE_TESTING": "ON",
         "ENABLE_NLS": "ON",
-        "SCM_SHOULD_ENABLE_CONVERTER": "TRUE",
-        "GETTEXTPO_LIBRARY": "C:/Dev/Libs/gettextpo/lib/libgettextpo.lib",
-        "GETTEXTPO_INCLUDE_DIR": "C:/Dev/Libs/gettextpo/include",
-        "LIBTIDY_LIBRARY": "C:/Dev/Libs/libtidy/lib/libtidy.lib",
-        "LIBTIDY_INCLUDE_DIR": "C:/Dev/Libs/libtidy/include",
         "EXIV2_LIBRARY": "C:/Dev/Libs/exiv2-0.28.7/lib/exiv2.lib",
         "EXIV2_INCLUDE_DIR": "C:/Dev/Libs/exiv2-0.28.7/include",
         "exiv2_DIR": "C:/Dev/Libs/exiv2-0.28.7/lib/cmake/exiv2",
@@ -839,7 +829,7 @@ $ hdiutil create -format UDZO -srcfolder Stellarium Stellarium.dmg
 
 ### Windows specifics
 
-To create a Windows installer you need to have installed [Inno Setup](http://www.jrsoftware.org/).
+To create a Windows installer you need to have installed [Inno Setup 6](https://www.jrsoftware.org/inno-setup) (version 6.2 or later).
 
 If you have followed all the above procedures the current build will generate the necessary 
 `stellarium.iss` file in `C:\Devel\stellarium\builds\msvc`.
