@@ -755,11 +755,15 @@ SET(CMAKE_INCLUDE_CURRENT_DIR ON)
 IF(ENABLE_SHOWMYSKY)
      ADD_DEFINITIONS(-DENABLE_SHOWMYSKY)
      CPMFindPackage(NAME ShowMySky-Qt${QT_VERSION_MAJOR}
-          URL https://github.com/10110111/CalcMySky/archive/refs/tags/v0.4.0.tar.gz
+          URL https://github.com/10110111/CalcMySky/archive/refs/tags/v0.4.0.tar.gz # Don't forget to remove the version workaround when updating!
           URL_HASH SHA256=1096f3c6067e05dd8c4df601b745cca5e88b843ad1328938e5dba69c1fcfb84f
           EXCLUDE_FROM_ALL yes
           OPTIONS "QT_VERSION ${QT_VERSION_MAJOR}")
      IF(ShowMySky-Qt${QT_VERSION_MAJOR}_ADDED)
+          # A workaround to https://gitlab.kitware.com/cmake/cmake/-/issues/26544
+          # Remove when updating CalcMySky to a newer release
+          SET_TARGET_PROPERTIES(version PROPERTIES AUTOMOC OFF AUTOUIC OFF)
+
           # Don't want to link to ShowMySky::ShowMySky directly, so find out its
           # include dir and lib location manually.
           GET_TARGET_PROPERTY(ShowMySky_INCLUDE_DIRECTORIES
@@ -1093,6 +1097,16 @@ IF(ENABLE_XLSX)
                URL_HASH SHA256=5358ec4605e0084ab99e79c993e83364c94cf42cce079db579ac29a6e5e07d5f
                EXCLUDE_FROM_ALL ON
                SOURCE_SUBDIR QXlsx)
+          # Discovered pre 26.4: Exactly this version has a bug and redefines stdext when on MSVC. We can quickly patch it, and later update the version above.
+          if(MSVC AND QXlsxQt${QT_VERSION_MAJOR}_ADDED)
+               set(_qxglobal "${QXlsxQt${QT_VERSION_MAJOR}_SOURCE_DIR}/QXlsx/header/xlsxglobal.h")
+               file(READ "${_qxglobal}" _qxtxt)
+               string(FIND "${_qxtxt}" "define stdext ::std" _qxpos)
+               if(NOT _qxpos EQUAL -1)   # only write once, so QXlsx isn't rebuilt on every configure
+                    string(REPLACE "#    define stdext ::std" "" _qxtxt "${_qxtxt}")
+                    file(WRITE "${_qxglobal}" "${_qxtxt}")
+               endif()
+          endif(MSVC AND QXlsxQt${QT_VERSION_MAJOR}_ADDED)
      ENDIF()
 ENDIF()
 
