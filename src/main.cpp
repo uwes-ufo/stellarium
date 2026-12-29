@@ -129,11 +129,12 @@ void copyDefaultConfigFile(const QString& newPath)
 	QString defaultConfigFilePath = StelFileMgr::findFile("data/default_cfg.ini");
 	if (defaultConfigFilePath.isEmpty())
 		qFatal("ERROR copyDefaultConfigFile failed to locate data/default_cfg.ini. Please check your installation.");
-	QFile::copy(defaultConfigFilePath, newPath);
-	if (!StelFileMgr::exists(newPath))
+	QFile defaultConfigFile(defaultConfigFilePath);
+	if (!StelFileMgr::exists(newPath) && !defaultConfigFile.copy(newPath))
 	{
-		qFatal("ERROR copyDefaultConfigFile failed to copy file %s  to %s. You could try to copy it by hand.",
-			qPrintable(defaultConfigFilePath), qPrintable(newPath));
+		qFatal("ERROR copyDefaultConfigFile failed to copy %s to %s: %s",
+		       qPrintable(defaultConfigFilePath), qPrintable(newPath),
+		       qPrintable(defaultConfigFile.errorString()));
 	}
 	QFile::setPermissions(newPath, QFile::permissions(newPath) | QFileDevice::WriteOwner);
 }
@@ -239,7 +240,28 @@ int main(int argc, char **argv)
 	setlocale(LC_NUMERIC, "C");
 
 #ifdef Q_OS_ANDROID
-	if (!QJniObject::callStaticMethod<jboolean>("android/os/Environment", "isExternalStorageManager"))
+	const int sdkVersion = QNativeInterface::QAndroidApplication::sdkVersion();
+	if (sdkVersion >= 23 && sdkVersion < 30)
+	{
+		// StelFileMgr needs to read the data files installed on shared storage before startup can continue.
+		const QString permission = QStringLiteral("android.permission.READ_EXTERNAL_STORAGE");
+		const QString dataRoot = qEnvironmentVariable("STELLARIUM_DATA_ROOT", ".");
+		if (QtAndroidPrivate::checkPermission(permission).result() != QtAndroidPrivate::Authorized &&
+		    !QFile(dataRoot + "/" CHECK_FILE).open(QIODevice::ReadOnly) &&
+		    !QFile::exists("assets:/" CHECK_FILE))
+		{
+			auto request = QtAndroidPrivate::requestPermission(permission);
+			request.waitForFinished();
+			if (request.resultCount() == 0 || request.result() != QtAndroidPrivate::Authorized)
+			{
+				qCritical() << "Read access to shared Stellarium data denied.";
+				return 1;
+			}
+		}
+	}
+	// The all-files access check and settings action require Android 11 (API level 30).
+	else if (sdkVersion >= 30 &&
+	         !QJniObject::callStaticMethod<jboolean>("android/os/Environment", "isExternalStorageManager"))
 	{
 		QJniEnvironment env;
 		QJniObject activity = QtAndroidPrivate::activity();
